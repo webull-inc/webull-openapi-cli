@@ -234,17 +234,17 @@ Data is organized by asset class under `webull data <asset>`:
 | `webull data stock footprint` | Large order footprint |
 | `webull data stock noii-bars` | NOII (Net Order Imbalance) bars |
 | `webull data stock noii-snapshot` | NOII snapshot |
-| `webull data market-sentiment` | US market fear & greed sentiment index (US only) |
-| `webull data stock unusual-activities` | US stock unusual activity alerts (US only) |
-| `webull data stock insider-transactions` | US insider transactions (US only) |
-| `webull data stock insider-holdings-overview` | US insider ownership overview (US only) |
-| `webull data stock economic-calendar` | US macroeconomic calendar (US only) |
-| `webull data 13f search` | Search US institutions (US only) |
-| `webull data 13f holdings` | Institution 13F holdings (US only) |
-| `webull data 13f transactions` | Institution holding changes (US only) |
-| `webull data news search` | Search US market news by keyword (US only) |
-| `webull data news detail` | Get full US news content by ID (US only) |
-| `webull data news stock-news` | US stock-related news list (US only) |
+| `webull data market-sentiment` | Market fear & greed sentiment index |
+| `webull data stock unusual-activities` | Stock unusual activity alerts |
+| `webull data stock insider-transactions` | Insider transactions |
+| `webull data stock insider-holdings-overview` | Insider ownership overview |
+| `webull data stock economic-calendar` | Macroeconomic calendar |
+| `webull data 13f search` | Search institutions |
+| `webull data 13f holdings` | Institution 13F holdings |
+| `webull data 13f transactions` | Institution holding changes |
+| `webull data news search` | Search market news by keyword |
+| `webull data news detail` | Get full news content by ID |
+| `webull data news stock-news` | Stock-related news list |
 | `webull data option snapshot` | Option real-time snapshot |
 | `webull data option bars` | Option historical bars |
 | `webull data option tick` | Option tick data |

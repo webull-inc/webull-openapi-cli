@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 	"github.com/webull-inc/webull-openapi-cli/internal/client"
@@ -27,7 +28,7 @@ var dataFuturesCmd = &cobra.Command{Use: "futures", Short: "Futures market data"
 var dataCryptoCmd = &cobra.Command{Use: "crypto", Short: "Crypto market data"}
 var dataEventCmd = &cobra.Command{Use: "event", Short: "Event contract market data"}
 var dataScreenerCmd = &cobra.Command{Use: "screener", Short: "Stock screener (gainers/losers, most active)"}
-var data13FCmd = &cobra.Command{Use: "13f", Short: "US 13F data (institutions, holdings, transactions)"}
+var data13FCmd = &cobra.Command{Use: "13f", Short: "13F data (institutions, holdings, transactions)"}
 
 // Top-level init: register sub-commands only
 func init() {
@@ -303,16 +304,16 @@ func init() {
 }
 
 var dataMarketSentimentCmd = &cobra.Command{
-	Use: "market-sentiment", Short: "US market fear and greed sentiment index",
+	Use: "market-sentiment", Short: "Market fear and greed sentiment index",
 	RunE: func(cmd *cobra.Command, args []string) error {
-		return doUSDataGet("/market-data/screeners/fear-greed-indexes/get", map[string]string{
+		return doDataGet("/market-data/screeners/fear-greed-indexes/get", map[string]string{
 			"category": "US_STOCK",
 		})
 	},
 }
 
 var dataUnusualActivitiesCmd = &cobra.Command{
-	Use: "unusual-activities", Short: "US stock unusual activity alerts",
+	Use: "unusual-activities", Short: "Stock unusual activity alerts",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		symbol, _ := cmd.Flags().GetString("symbol")
 		count, _ := cmd.Flags().GetInt("count")
@@ -331,12 +332,12 @@ var dataUnusualActivitiesCmd = &cobra.Command{
 		if alertTypes != "" {
 			q["alert_types"] = alertTypes
 		}
-		return doUSDataGet("/market-data/screeners/unusual-activities/list", q)
+		return doDataGet("/market-data/screeners/unusual-activities/list", q)
 	},
 }
 
 var data13FInstitutionsSearchCmd = &cobra.Command{
-	Use: "search", Short: "Search US institutional investors",
+	Use: "search", Short: "Search institutional investors",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		keyword, _ := cmd.Flags().GetString("keyword")
 		keyword = strings.TrimSpace(keyword)
@@ -348,12 +349,12 @@ var data13FInstitutionsSearchCmd = &cobra.Command{
 		if cursor != "" {
 			q["pagination_key"] = cursor
 		}
-		return doUSDataGet("/market-data/fundamentals/institutions/list", q)
+		return doDataGet("/market-data/fundamentals/institutions/list", q)
 	},
 }
 
 var data13FHoldingsCmd = &cobra.Command{
-	Use: "holdings", Short: "Get US institution 13F holdings",
+	Use: "holdings", Short: "Get institution 13F holdings",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cik, _ := cmd.Flags().GetString("cik")
 		cik = strings.TrimSpace(cik)
@@ -365,12 +366,12 @@ var data13FHoldingsCmd = &cobra.Command{
 		if cursor != "" {
 			q["pagination_key"] = cursor
 		}
-		return doUSDataGet("/market-data/fundamentals/institutions/holdings/list", q)
+		return doDataGet("/market-data/fundamentals/institutions/holdings/list", q)
 	},
 }
 
 var data13FTransactionsCmd = &cobra.Command{
-	Use: "transactions", Short: "Get US institution holding changes",
+	Use: "transactions", Short: "Get institution holding changes",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cik, _ := cmd.Flags().GetString("cik")
 		cik = strings.TrimSpace(cik)
@@ -391,12 +392,12 @@ var data13FTransactionsCmd = &cobra.Command{
 		if cursor != "" {
 			q["pagination_key"] = cursor
 		}
-		return doUSDataGet("/market-data/fundamentals/institutions/holding-changes/list", q)
+		return doDataGet("/market-data/fundamentals/institutions/holding-changes/list", q)
 	},
 }
 
 var dataStockInsiderTransactionsCmd = &cobra.Command{
-	Use: "insider-transactions", Short: "Get US insider transactions",
+	Use: "insider-transactions", Short: "Get insider transactions",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		symbol, _ := cmd.Flags().GetString("symbol")
 		symbol = strings.TrimSpace(symbol)
@@ -416,12 +417,12 @@ var dataStockInsiderTransactionsCmd = &cobra.Command{
 		if cursor != "" {
 			q["pagination_key"] = cursor
 		}
-		return doUSDataGet("/market-data/fundamentals/insider-transactions/list", q)
+		return doDataGet("/market-data/fundamentals/insider-transactions/list", q)
 	},
 }
 
 var dataStockInsiderHoldingsOverviewCmd = &cobra.Command{
-	Use: "insider-holdings-overview", Short: "Get US insider ownership overview",
+	Use: "insider-holdings-overview", Short: "Get insider ownership overview",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		symbol, _ := cmd.Flags().GetString("symbol")
 		symbol = strings.TrimSpace(symbol)
@@ -432,19 +433,22 @@ var dataStockInsiderHoldingsOverviewCmd = &cobra.Command{
 		if compareMonths != 1 && compareMonths != 3 {
 			return fmt.Errorf("compare-months must be 1 or 3")
 		}
-		return doUSDataGet("/market-data/fundamentals/insider-holdings/get", map[string]string{
+		return doDataGet("/market-data/fundamentals/insider-holdings/get", map[string]string{
 			"symbol": symbol, "compare_months": fmt.Sprintf("%d", compareMonths), "category": "US_STOCK",
 		})
 	},
 }
 
 var dataEconomicCalendarCmd = &cobra.Command{
-	Use: "economic-calendar", Short: "Get the US macroeconomic calendar",
+	Use: "economic-calendar", Short: "Get the macroeconomic calendar",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		startDate, _ := cmd.Flags().GetString("start-date")
 		endDate, _ := cmd.Flags().GetString("end-date")
 		region, _ := cmd.Flags().GetString("region")
 		cursor, _ := cmd.Flags().GetString("pagination-key")
+		if err := validateDateRange(startDate, endDate, economicCalendarMaxDays); err != nil {
+			return err
+		}
 		q := map[string]string{}
 		if region != "" {
 			q["region"] = region
@@ -458,14 +462,14 @@ var dataEconomicCalendarCmd = &cobra.Command{
 		if cursor != "" {
 			q["pagination_key"] = cursor
 		}
-		return doUSDataGet("/market-data/fundamentals/economic-calendars/list", q)
+		return doDataGet("/market-data/fundamentals/economic-calendars/list", q)
 	},
 }
 
-var dataNewsCmd = &cobra.Command{Use: "news", Short: "US market news (search, detail, stock news)"}
+var dataNewsCmd = &cobra.Command{Use: "news", Short: "Market news (search, detail, stock news)"}
 
 var dataNewsSearchCmd = &cobra.Command{
-	Use: "search", Short: "Search US market news by keyword",
+	Use: "search", Short: "Search market news by keyword",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		keyword := strings.TrimSpace(cmd.Flags().Lookup("keyword").Value.String())
 		startDate, _ := cmd.Flags().GetString("start-date")
@@ -477,6 +481,9 @@ var dataNewsSearchCmd = &cobra.Command{
 		if len(keyword) > 100 {
 			return fmt.Errorf("keyword must not exceed 100 characters")
 		}
+		if err := validateDateRange(startDate, endDate, 0); err != nil {
+			return err
+		}
 		q := map[string]string{"keyword": keyword}
 		if startDate != "" {
 			q["start_date"] = startDate
@@ -487,23 +494,23 @@ var dataNewsSearchCmd = &cobra.Command{
 		if cursor != "" {
 			q["pagination_key"] = cursor
 		}
-		return doUSDataGet("/market-data/news/search/list", q)
+		return doDataGet("/market-data/news/search/list", q)
 	},
 }
 
 var dataNewsDetailCmd = &cobra.Command{
-	Use: "detail", Short: "Get full US news content by ID",
+	Use: "detail", Short: "Get full news content by ID",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		newsID := strings.TrimSpace(cmd.Flags().Lookup("news-id").Value.String())
 		if newsID == "" {
 			return fmt.Errorf("news-id must not be empty")
 		}
-		return doUSDataGet("/market-data/news/detail/get", map[string]string{"news_id": newsID})
+		return doDataGet("/market-data/news/detail/get", map[string]string{"news_id": newsID})
 	},
 }
 
 var dataStockNewsCmd = &cobra.Command{
-	Use: "stock-news", Short: "Get US stock-related news list",
+	Use: "stock-news", Short: "Get stock-related news list",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		symbol := strings.TrimSpace(cmd.Flags().Lookup("symbol").Value.String())
 		sentiment := strings.ToUpper(strings.TrimSpace(cmd.Flags().Lookup("sentiment").Value.String()))
@@ -521,7 +528,7 @@ var dataStockNewsCmd = &cobra.Command{
 		if cursor != "" {
 			q["pagination_key"] = cursor
 		}
-		return doUSDataGet("/market-data/news/stock-news/list", q)
+		return doDataGet("/market-data/news/stock-news/list", q)
 	},
 }
 
@@ -541,7 +548,7 @@ func init() {
 	dataUnusualActivitiesCmd.Flags().Int("count", 10, "Number of activities (1-30)")
 	dataUnusualActivitiesCmd.Flags().String("alert-types", "", "Comma-separated alert types")
 	dataUnusualActivitiesCmd.Flags().Bool("extended-hours", false, "Include pre-market and after-hours alerts")
-	data13FInstitutionsSearchCmd.Flags().String("keyword", "", "Institution name or CIK (required)")
+	data13FInstitutionsSearchCmd.Flags().String("keyword", "", "Search keyword. Supports institution name or notable person name (required)")
 	data13FInstitutionsSearchCmd.Flags().String("pagination-key", "", "Pagination cursor")
 	data13FInstitutionsSearchCmd.MarkFlagRequired("keyword")
 	data13FHoldingsCmd.Flags().String("cik", "", "Institution CIK (required)")
@@ -560,13 +567,13 @@ func init() {
 	dataStockInsiderHoldingsOverviewCmd.Flags().String("symbol", "", "Symbol (required)")
 	dataStockInsiderHoldingsOverviewCmd.Flags().Int("compare-months", 1, "Comparison period: 1 or 3 months")
 	dataStockInsiderHoldingsOverviewCmd.MarkFlagRequired("symbol")
-	dataEconomicCalendarCmd.Flags().String("start-date", "", "Start date yyyy-MM-dd")
-	dataEconomicCalendarCmd.Flags().String("end-date", "", "End date yyyy-MM-dd")
+	dataEconomicCalendarCmd.Flags().String("start-date", "", "Start date yyyy-MM-dd. Historical data is available for up to 365 calendar days prior to the request date")
+	dataEconomicCalendarCmd.Flags().String("end-date", "", "End date yyyy-MM-dd. Must be on or after start-date, with a maximum date range of 365 calendar days from start-date")
 	dataEconomicCalendarCmd.Flags().String("region", "", "Region: US, CN, EU, JP, GB (default US)")
 	dataEconomicCalendarCmd.Flags().String("pagination-key", "", "Pagination cursor")
 	dataNewsSearchCmd.Flags().String("keyword", "", "Search keyword, max 100 chars (required)")
 	dataNewsSearchCmd.Flags().String("start-date", "", "Start date yyyy-MM-dd")
-	dataNewsSearchCmd.Flags().String("end-date", "", "End date yyyy-MM-dd")
+	dataNewsSearchCmd.Flags().String("end-date", "", "End date yyyy-MM-dd, must not be earlier than start-date")
 	dataNewsSearchCmd.Flags().String("pagination-key", "", "Pagination cursor")
 	dataNewsSearchCmd.MarkFlagRequired("keyword")
 	dataNewsDetailCmd.Flags().String("news-id", "", "News unique identifier (required)")
@@ -1014,6 +1021,40 @@ func init() {
 }
 
 // ==================== Helper ====================
+
+// economicCalendarMaxDays is the maximum span between start-date and end-date
+// accepted for the economic calendar.
+const economicCalendarMaxDays = 365
+
+// validateDateRange validates optional yyyy-MM-dd start/end dates, their order
+// and span. Order and span are checked only when both dates are provided. A span
+// of maxDays days is allowed; end-date later than start-date plus maxDays days
+// is rejected. maxDays <= 0 disables the span check.
+func validateDateRange(startDate, endDate string, maxDays int) error {
+	const layout = "2006-01-02"
+	var start, end time.Time
+	var err error
+	if startDate != "" {
+		if start, err = time.Parse(layout, startDate); err != nil {
+			return fmt.Errorf("start-date must use yyyy-MM-dd format")
+		}
+	}
+	if endDate != "" {
+		if end, err = time.Parse(layout, endDate); err != nil {
+			return fmt.Errorf("end-date must use yyyy-MM-dd format")
+		}
+	}
+	if startDate == "" || endDate == "" {
+		return nil
+	}
+	if start.After(end) {
+		return fmt.Errorf("start-date must not be later than end-date")
+	}
+	if maxDays > 0 && end.Sub(start) > time.Duration(maxDays)*24*time.Hour {
+		return fmt.Errorf("date range between start-date and end-date must not exceed %d days", maxDays)
+	}
+	return nil
+}
 
 // newUSDataClient builds an API client for US-only market-data actions. It
 // reuses the standard client and enforces that the active profile's resolved
