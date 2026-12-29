@@ -63,7 +63,7 @@ var instrumentStockCmd = &cobra.Command{
 
 func init() {
 	instrumentStockCmd.Flags().String("symbol", "", "Symbol(s), comma-separated")
-	instrumentStockCmd.Flags().String("category", "US_STOCK", "Category: US_STOCK")
+	instrumentStockCmd.Flags().String("category", "US_STOCK", "Category: US_STOCK, SG_STOCK (SG region)")
 	instrumentStockCmd.Flags().String("status", "", "Status: OC, CO, NT")
 	instrumentStockCmd.Flags().String("sub-category", "", "Sub-category (only effective when --symbol is not specified): COMMON_STOCK, ETF, PREFERRED_STOCK, WARRANT, UNITS, RIGHT")
 	instrumentStockCmd.Flags().String("pagination-key", "", "Pagination cursor")
